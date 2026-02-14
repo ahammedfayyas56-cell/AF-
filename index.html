@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>AF Portfolio</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <div id="cursorGlow" aria-hidden="true"></div>
+
+    <header class="header">
+      <h1 class="slide-up">AF</h1>
+      <a class="followBtn hover-glow slide-up" href="https://instagram.com/_fayyy.as_" target="_blank" rel="noopener noreferrer">FOLLOW @_fayyy.as_</a>
+    </header>
+
+    <section class="hero">
+      <h2 class="slide-up">احـــــمـــــد فـــــــيّـــــــاس</h2>
+      <p class="slide-up">Hacker aesthetic. Dark motion edits. Cinematic dominance.</p>
+    </section>
+
+    <section class="gallery">
+      <h3 class="slide-up">THE HUNT SHOWDOWN</h3>
+      <div id="grid" class="grid"></div>
+      <div class="loadMoreWrap" style="text-align:center;margin-top:18px;">
+        <button id="showMore" class="downloadBtn">SHOW MORE</button>
+      </div>
+    </section>
+
+    <div id="overlay" class="overlay hidden" aria-hidden="true">
+      <button id="backBtn" class="backBtn hover-glow">← BACK</button>
+      <div class="playerWrapper scale-in">
+        <div class="progressBackground"><div id="progressFill" class="progressFill" style="width:0%"></div></div>
+        <video id="player" class="fullVideo" controls playsinline></video>
+      </div>
+    </div>
+
+    <footer class="footer">AF</footer>
+
+    <script>
+      const videos = [
+        '/videos/Hunt1.mp4','/videos/Hunt2.mp4','/videos/Hunt3.mp4','/videos/Hunt4.mp4',
+        '/videos/Hunt5.mp4','/videos/Hunt6.mp4','/videos/Hunt7.mp4','/videos/Hunt8.mp4',
+        '/videos/Hunt9.mp4','/videos/Hunt10.mp4','/videos/Hunt11.mp4','/videos/Hunt12.mp4',
+        '/videos/Hunt13.mp4','/videos/Hunt14.mp4','/videos/Hunt15.mp4','/videos/Hunt16.mp4'
+      ];
+
+      const grid = document.getElementById('grid');
+      const overlay = document.getElementById('overlay');
+      const player = document.getElementById('player');
+      const progressFill = document.getElementById('progressFill');
+      const backBtn = document.getElementById('backBtn');
+      const cursorGlow = document.getElementById('cursorGlow');
+      const showMoreBtn = document.getElementById('showMore');
+
+      // Pagination / lazy batch loading
+      const batchSize = 5;
+      let currentIndex = 0;
+      const thumbs = [];
+      let io = null;
+
+      if ('IntersectionObserver' in window) {
+        io = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            const v = entry.target;
+            if (entry.isIntersecting) {
+              v.play().catch(()=>{});
+            } else {
+              try { v.pause(); } catch(e){}
+            }
+          });
+        }, { threshold: 0.4 });
+      }
+
+      function addBatch() {
+        const slice = videos.slice(currentIndex, currentIndex + batchSize);
+        slice.forEach((src, i) => {
+          const idx = currentIndex + i;
+          const card = document.createElement('div');
+          card.className = 'card slide-up';
+          card.style.width = '320px';
+
+          const videoWrap = document.createElement('div');
+          videoWrap.className = 'videoCard hover-glow';
+          videoWrap.addEventListener('click', () => openPlayer(src));
+
+          const vid = document.createElement('video');
+          vid.src = src;
+          vid.preload = 'metadata';
+          vid.autoplay = false; // only play via IntersectionObserver
+          vid.loop = true;
+          vid.muted = true;
+          vid.playsInline = true;
+          vid.className = 'thumbnail';
+
+          videoWrap.appendChild(vid);
+
+          const dl = document.createElement('a');
+          dl.href = src;
+          dl.download = `Hunt${idx+1}.mp4`;
+          dl.className = 'downloadBtn';
+          dl.textContent = 'DOWNLOAD VIDEO';
+
+          card.appendChild(videoWrap);
+          card.appendChild(dl);
+          grid.appendChild(card);
+
+          thumbs.push(vid);
+          if (io) io.observe(vid);
+        });
+
+        currentIndex += slice.length;
+        if (currentIndex >= videos.length) {
+          showMoreBtn.style.display = 'none';
+        }
+      }
+
+      // initial batch
+      addBatch();
+      // show more handler
+      showMoreBtn.addEventListener('click', () => addBatch());
+
+      function openPlayer(src) {
+        overlay.classList.remove('hidden');
+        overlay.setAttribute('aria-hidden', 'false');
+        player.src = src;
+        player.currentTime = 0;
+        player.play().catch(()=>{});
+      }
+
+      function closePlayer() {
+        overlay.classList.add('hidden');
+        overlay.setAttribute('aria-hidden', 'true');
+        try { player.pause(); } catch(e){}
+        player.removeAttribute('src');
+        progressFill.style.width = '0%';
+      }
+
+      player.addEventListener('timeupdate', () => {
+        if (player.duration) {
+          const pct = (player.currentTime / player.duration) * 100;
+          progressFill.style.width = pct + '%';
+        }
+      });
+
+      backBtn.addEventListener('click', closePlayer);
+
+      // cursor glow follow (throttled via requestAnimationFrame)
+      (function(){
+        let scheduled = false;
+        let mx = 0, my = 0;
+        window.addEventListener('mousemove', (e) => {
+          mx = e.clientX; my = e.clientY;
+          if (!scheduled) {
+            scheduled = true;
+            requestAnimationFrame(() => {
+              cursorGlow.style.left = mx + 'px';
+              cursorGlow.style.top = my + 'px';
+              scheduled = false;
+            });
+          }
+        }, { passive: true });
+      })();
+
+      // build UI
+      buildGrid();
+    </script>
+  </body>
+</html>
